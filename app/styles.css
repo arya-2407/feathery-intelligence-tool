@@ -97,3 +97,10 @@ blockquote { margin: 18px 0; padding-left: 16px; border-left: 3px solid #9583b5;
   nav span { font-size: 11px; }
   .row { padding: 14px; }
 }
+.mode, .mock-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mode { justify-content: space-between; margin-bottom: 12px; }
+.mock-note { color: var(--muted); }
+.mock-controls { margin-bottom: 12px; }
+.mock-controls button { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; background: white; }
+.mock-controls button[aria-pressed=true] { background: var(--lavender); color: var(--accent); }
+[role=status]:not(:empty) { padding: 10px 0; color: var(--accent); }
