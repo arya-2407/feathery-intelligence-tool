@@ -104,3 +104,15 @@ blockquote { margin: 18px 0; padding-left: 16px; border-left: 3px solid #9583b5;
 .mock-controls button { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; background: white; }
 .mock-controls button[aria-pressed=true] { background: var(--lavender); color: var(--accent); }
 [role=status]:not(:empty) { padding: 10px 0; color: var(--accent); }
+.workflow { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 24px; }
+.workflow > li { position: relative; border: 1px solid var(--line); background: white; border-radius: 12px; padding: 17px; }
+.workflow > li:not(:last-child)::after { content: "→"; position: absolute; left: calc(100% + 5px); top: 45%; color: var(--muted); }
+.workflow .flagged { border-color: var(--accent); background: var(--lavender); }
+.workflow strong { color: var(--accent); font-size: 13px; }
+.workflow h3 { margin: 6px 0; font-size: 19px; }
+.workflow details { margin: 12px 0; font-size: 14px; }
+.workspace article, .workflow + article { background: white; border-radius: 14px; border: 1px solid var(--line); }
+@media (max-width: 800px) {
+  .workflow { grid-template-columns: 1fr; }
+  .workflow > li:not(:last-child)::after { content: "↓"; left: 50%; top: 100%; }
+}

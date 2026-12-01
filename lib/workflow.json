@@ -1,0 +1,38 @@
+{
+  "name": "Customer-data incident review",
+  "start": "log_incident",
+  "steps": [
+    {
+      "id": "log_incident",
+      "label": "Log incident",
+      "owner": "Service associate",
+      "description": "Opens a case when a potential customer-data incident is reported.",
+      "fields": ["Report received", "Incident description"],
+      "next": "investigate"
+    },
+    {
+      "id": "investigate",
+      "label": "Investigate",
+      "owner": "Incident analyst",
+      "description": "Records which customer information was involved and the findings of the investigation.",
+      "fields": ["Affected information", "Investigation findings"],
+      "next": "manager_signoff"
+    },
+    {
+      "id": "manager_signoff",
+      "label": "Manager sign-off",
+      "owner": "Compliance manager",
+      "description": "Reviews investigation findings and approves case closure.",
+      "fields": ["Reviewer", "Approval date", "Closure notes"],
+      "next": "close_case"
+    },
+    {
+      "id": "close_case",
+      "label": "Close case",
+      "owner": "Operations associate",
+      "description": "Archives the signed case and its supporting records.",
+      "fields": ["Closure date", "Case archive reference"],
+      "next": null
+    }
+  ]
+}
