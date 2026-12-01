@@ -7,16 +7,18 @@ import { mockAssessment } from "../lib/mock-assessments.js";
 const read = name => JSON.parse(readFileSync(new URL("../lib/" + name + ".json", import.meta.url)));
 const source = read("publication");
 const workflow = read("workflow");
-test("the demo path visits every step once", () => {
-  const visited = new Set();
-  for (let id = workflow.start; id; ) {
-    assert.ok(!visited.has(id));
-    visited.add(id);
+test("cash and sale paths merge at approval and terminate without cycles", () => {
+  function paths(id, prefix = []) {
+    assert.ok(!prefix.includes(id));
     const step = workflow.steps.find(item => item.id === id);
     assert.ok(step);
-    id = step.next;
+    const path = [...prefix, id];
+    return step.next.length ? step.next.flatMap(edge => paths(edge.to, path)) : [path];
   }
-  assert.equal(visited.size, workflow.steps.length);
+  assert.deepEqual(paths(workflow.start), [
+    ["request", "cash", "approve", "send"],
+    ["request", "cash", "sell", "settle", "approve", "send"]
+  ]);
 });
 test("accept any defined step with source evidence, or no match", () => {
   const sample = mockAssessment(source, workflow);

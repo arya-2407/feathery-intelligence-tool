@@ -1,38 +1,104 @@
 {
-  "name": "Customer-data incident review",
-  "start": "log_incident",
+  "name": "Home down-payment withdrawal",
+  "scenario": "A client needs $80,000 for closing next Friday. Can the adviser get the money there in time?",
+  "start": "request",
   "steps": [
     {
-      "id": "log_incident",
-      "label": "Log incident",
-      "owner": "Service associate",
-      "description": "Opens a case when a potential customer-data incident is reported.",
-      "fields": ["Report received", "Incident description"],
-      "next": "investigate"
+      "id": "request",
+      "label": "Confirm withdrawal",
+      "owner": "Adviser",
+      "description": "Record the amount, closing deadline and verified destination.",
+      "fields": [
+        "Amount",
+        "Closing date",
+        "Destination"
+      ],
+      "next": [
+        {
+          "to": "cash",
+          "condition": "Next"
+        }
+      ]
     },
     {
-      "id": "investigate",
-      "label": "Investigate",
-      "owner": "Incident analyst",
-      "description": "Records which customer information was involved and the findings of the investigation.",
-      "fields": ["Affected information", "Investigation findings"],
-      "next": "manager_signoff"
+      "id": "cash",
+      "label": "Check settled cash",
+      "owner": "Operations",
+      "description": "Compare the available settled balance with the requested $80,000.",
+      "fields": [
+        "Settled balance",
+        "Shortfall"
+      ],
+      "next": [
+        {
+          "to": "approve",
+          "condition": "Enough cash"
+        },
+        {
+          "to": "sell",
+          "condition": "Cash shortfall"
+        }
+      ]
     },
     {
-      "id": "manager_signoff",
-      "label": "Manager sign-off",
-      "owner": "Compliance manager",
-      "description": "Reviews investigation findings and approves case closure.",
-      "fields": ["Reviewer", "Approval date", "Closure notes"],
-      "next": "close_case"
+      "id": "sell",
+      "label": "Arrange authorized sale",
+      "owner": "Adviser",
+      "description": "Obtain authorization and arrange a sale of US-listed shares to cover the shortfall.",
+      "fields": [
+        "Authorization",
+        "Trade confirmation"
+      ],
+      "next": [
+        {
+          "to": "settle",
+          "condition": "After execution"
+        }
+      ]
     },
     {
-      "id": "close_case",
-      "label": "Close case",
-      "owner": "Operations associate",
-      "description": "Archives the signed case and its supporting records.",
-      "fields": ["Closure date", "Case archive reference"],
-      "next": null
+      "id": "settle",
+      "label": "Estimate settlement date",
+      "owner": "Operations",
+      "description": "The checklist estimates settlement two business days after the stock sale. Confirm settled proceeds with the custodian before release.",
+      "fields": [
+        "Trade date",
+        "Estimated settlement date",
+        "Settled balance"
+      ],
+      "next": [
+        {
+          "to": "approve",
+          "condition": "Cash settled"
+        }
+      ]
+    },
+    {
+      "id": "approve",
+      "label": "Approve transfer",
+      "owner": "Operations manager",
+      "description": "Verify available cash and payment instructions, then approve the transfer.",
+      "fields": [
+        "Verified instructions",
+        "Approval"
+      ],
+      "next": [
+        {
+          "to": "send",
+          "condition": "Approved"
+        }
+      ]
+    },
+    {
+      "id": "send",
+      "label": "Send and confirm",
+      "owner": "Client service",
+      "description": "Release the approved transfer and confirm its status with the client.",
+      "fields": [
+        "Transfer reference",
+        "Confirmation"
+      ],
+      "next": []
     }
   ]
 }
