@@ -2,6 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const sentences = text => text.split(/\n+/).flatMap(para => para.split(/(?<=[.!?])\s+(?=[A-Z“"])/));
 const formatDate = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 // Split the workflow into a shared start, parallel branch lanes and a shared end.
@@ -49,8 +52,8 @@ const ICONS = {
 };
 const Icon = ({ id }) => <span className="icon" aria-hidden="true"><svg viewBox="0 0 24 24">{ICONS[id] || <circle cx="12" cy="12" r="6"/>}</svg></span>;
 
-function Step({ step, state, quote, description, linked, onLink, nodeRef, open, onToggle }) {
-  const badge = { scanning: "Radar is checking…", checked: "Radar: no impact", flagged: "Flagged by Radar", updated: "Updated" }[state];
+function Step({ step, state, quote, description, note, linked, onLink, nodeRef, open, onToggle }) {
+  const badge = { scanning: "Radar is checking…", checked: "Radar: no impact", review: "Radar: worth a look", flagged: "Flagged by Radar", updated: "Updated" }[state];
   const expanded = open || state === "flagged" || state === "updated";
   return <li ref={nodeRef} className={"step " + (state || "") + (expanded ? " expanded" : "")}>
     <button className="step-head" aria-expanded={expanded} onClick={onToggle}>
@@ -59,23 +62,28 @@ function Step({ step, state, quote, description, linked, onLink, nodeRef, open, 
     </button>
     {expanded && <div className="step-body">
       <p><Marked text={description} phrase={quote} linked={linked} onLink={onLink}/></p>
+      {note && state !== "updated" && state !== "flagged" && <p className="radar-note"><b>Radar</b> {note}</p>}
       <ul className="fields">{step.fields.map(field => <li key={field}>{field}</li>)}</ul>
     </div>}
   </li>;
 }
 
-function Timeline({ applied }) {
-  const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
-  const marks = { Wed: "Sale", Thu: "T+1", Fri: "Closing" };
-  const estimate = applied ? "Thu" : "Fri";
+// A sale on Wednesday; closing is Friday. Settlement days come from the assessment.
+function Timeline({ applied, days, after }) {
+  const sale = 2, closing = 4;
+  const at = n => Math.min(sale + n, closing);
+  const current = at(days.current), proposed = at(days.proposed);
+  const estimate = applied ? proposed : current;
+  const marks = { [sale]: "Sale", [proposed]: `T+${days.proposed}`, [closing]: "Closing" };
+  const gap = closing - proposed;
   return <div className="timeline">
-    <div className="timeline-head"><small>A Wednesday sale, after May 28, 2024</small><em>Checklist estimate</em></div>
-    <ol>{days.map(day => <li key={day} className={[marks[day] && "marked", day === estimate && "estimate"].filter(Boolean).join(" ")}>
-      <b>{day}</b><span>{marks[day] || "\u00a0"}</span>
+    <div className="timeline-head"><small>A Wednesday sale, after {formatDate(after)}</small><em>Checklist estimate</em></div>
+    <ol>{DAYS.map((day, i) => <li key={day} className={[marks[i] && "marked", i === estimate && "estimate"].filter(Boolean).join(" ")}>
+      <b>{day}</b><span>{marks[i] || "\u00a0"}</span>
     </li>)}</ol>
     <p>{applied
-      ? "The checklist now expects proceeds Thursday, a business day before closing."
-      : "The checklist expects proceeds Friday, the closing day itself. Under T+1 they settle Thursday."}</p>
+      ? `The checklist now expects proceeds ${DAY_NAMES[proposed]}${gap > 0 ? `, ${gap} business day${gap > 1 ? "s" : ""} before closing` : ""}.`
+      : `The checklist expects proceeds ${DAY_NAMES[current]}${current === closing ? ", the closing day itself" : ""}. Under T+${days.proposed} they settle ${DAY_NAMES[proposed]}.`}</p>
   </div>;
 }
 
@@ -89,7 +97,11 @@ export default function Workspace({ workflow, source, fixture }) {
   const [error, setError] = useState("");
   const [open, setOpen] = useState(null);
   const nodes = useRef({});
-  const flagged = result?.relevant ? workflow.steps.find(step => step.id === result.stepId) : null;
+  const finding = result?.flagged ?? null;
+  const flagged = finding ? workflow.steps.find(step => step.id === finding.stepId) : null;
+  const assessed = id => result?.steps.find(item => item.stepId === id);
+  const reviewCount = result ? result.steps.filter(item => item.impact === "review").length : 0;
+  const days = finding?.settlementDays;
 
   useEffect(() => {
     if (phase === "done" && flagged) nodes.current[flagged.id]?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -125,14 +137,15 @@ export default function Workspace({ workflow, source, fixture }) {
     }
     if (phase !== "done") return "";
     if (step === flagged) return applied ? "updated" : "flagged";
-    return "checked";
+    return assessed(step.id)?.impact === "review" ? "review" : "checked";
   }
 
   const renderStep = step => <Step key={step.id} step={step} state={stateOf(step)} linked={linked} onLink={setLinked}
     open={open === step.id} onToggle={() => setOpen(open === step.id ? null : step.id)}
     nodeRef={el => { nodes.current[step.id] = el; }}
-    quote={step === flagged && !applied ? result.stepQuote : null}
-    description={step === flagged && applied ? result.revision : step.description}/>;
+    note={phase === "done" ? assessed(step.id)?.note : null}
+    quote={step === flagged && !applied ? finding.stepQuote : null}
+    description={step === flagged && applied ? finding.revision : step.description}/>;
   const scanning = phase === "scanning";
   const current = scanning ? workflow.steps.find(step => step.id === order[active]) : null;
   const stage = phase === "idle" ? 0 : scanning ? 1 : flagged && !applied ? 2 : 3;
@@ -143,8 +156,11 @@ export default function Workspace({ workflow, source, fixture }) {
       : !flagged
         ? "Radar found no step affected by this release."
         : !applied
-          ? `1 of ${order.length} steps relies on an outdated assumption. Hover a highlight to see the source.`
-          : "Done. The step now uses T+1, and the change cites the SEC release.";
+          ? `${reviewCount} of ${order.length} steps ${reviewCount === 1 ? "needs" : "need"} review. Open any step to see Radar's reasoning.`
+          : `Done. The step ${days ? `now uses T+${days.proposed}` : "is updated"}, and the change cites the SEC release.`;
+  // Show the sentence Radar cited, or the release's lead sentence before a check.
+  const all = sentences(source.text);
+  const quoted = (finding && all.find(line => line.replace(/\s+/g, " ").includes(finding.evidence.replace(/\s+/g, " ")))) || all[0];
   const stages = ["New SEC rule", "Radar checks your workflow", "Update the step"];
 
   return <>
@@ -180,7 +196,7 @@ export default function Workspace({ workflow, source, fixture }) {
         <div className="pub-head"><span className="tag">Final rule</span><small>SEC · Release {source.id}</small><a className="source" href={source.url} target="_blank" rel="noreferrer">Official publication ↗</a></div>
         <h2>{source.title}</h2>
         <p className="pub-dates">Published {formatDate(source.date)} · Compliance from <b>{formatDate(source.complianceDate)}</b></p>
-        <blockquote>“…<Marked text={source.text} phrase={flagged ? result.evidence : null} linked={linked} onLink={setLinked}/>…”</blockquote>
+        <blockquote>“<Marked text={quoted} phrase={finding?.evidence} linked={linked} onLink={setLinked}/>”</blockquote>
         {phase !== "done" && <button className="primary" disabled={scanning} onClick={check}>{scanning ? "Radar is checking…" : "Check this workflow with Radar"}</button>}
         {error && <p role="alert">{error}</p>}
       </article>
@@ -188,9 +204,9 @@ export default function Workspace({ workflow, source, fixture }) {
       {phase === "done" && result && <section className={"finding" + (applied ? " applied" : "")} aria-live="polite">
         {flagged ? <>
           <small>{applied ? "Updated" : "Needs review"} · {flagged.label} · {flagged.owner}</small>
-          <h2>{applied ? "The checklist now uses T+1." : result.summary}</h2>
-          {flagged.id === "settle" ? <Timeline applied={applied}/> : !applied && <p>{result.rationale}</p>}
-          {!applied && <><h3>Question for {flagged.owner.toLowerCase()}</h3><p>{result.question}</p></>}
+          <h2>{applied ? (days ? `The checklist now uses T+${days.proposed}.` : "Step updated.") : finding.summary}</h2>
+          {days ? <Timeline applied={applied} days={days} after={source.complianceDate}/> : !applied && <p>{finding.rationale}</p>}
+          {!applied && <><h3>Question for {flagged.owner.toLowerCase()}</h3><p>{finding.question}</p></>}
           <div className="actions">
             {applied
               ? <><span className="cite">Change cites SEC release {source.id}</span><button className="ghost" onClick={() => setApplied(false)}>Undo</button></>
@@ -199,7 +215,7 @@ export default function Workspace({ workflow, source, fixture }) {
         </> : <>
           <small>No impact found</small>
           <h2>No step needs review.</h2>
-          <p>{result.rationale}</p>
+          <p>{result.overview}</p>
           <button className="ghost" onClick={check}>Check again</button>
         </>}
       </section>}

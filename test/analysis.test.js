@@ -20,17 +20,29 @@ test("cash and sale paths merge at approval and terminate without cycles", () =>
     ["request", "cash", "sell", "settle", "approve", "send"]
   ]);
 });
-test("accept any defined step with source evidence, or no match", () => {
+test("accept the mock and a no-impact assessment", () => {
   const sample = mockAssessment(source, workflow);
-  for (const step of workflow.steps) {
-    const stepQuote = step.description.split(" ").slice(0, 3).join(" ");
-    assert.equal(verify({...sample, stepId:step.id, stepQuote}, source, workflow).stepId, step.id);
-  }
-  assert.equal(verify({relevant:false, rationale:"No concrete connection.", evidence:sample.evidence}, source, workflow).relevant, false);
+  assert.equal(sample.flagged.stepId, "settle");
+  const clear = verify({ ...sample, verdict: "no_impact", flagged: null, steps: sample.steps.map(step => ({ ...step, impact: "none" })) }, source, workflow);
+  assert.equal(clear.flagged, null);
 });
-test("reject invented step IDs and unsupported quotes", () => {
+test("the flagged step is always marked for review", () => {
   const sample = mockAssessment(source, workflow);
-  assert.throws(() => verify({...sample, stepId:"other"}, source, workflow));
-  assert.throws(() => verify({...sample, evidence:"Invented passage"}, source, workflow));
-  assert.throws(() => verify({...sample, stepQuote:"Invented step text"}, source, workflow));
+  const result = verify({ ...sample, steps: sample.steps.map(step => ({ ...step, impact: "none" })) }, source, workflow);
+  assert.equal(result.steps.find(step => step.stepId === "settle").impact, "review");
+});
+test("reject invented steps, incomplete reviews, mismatched verdicts and unsupported quotes", () => {
+  const sample = mockAssessment(source, workflow);
+  const flag = changes => ({ ...sample, flagged: { ...sample.flagged, ...changes } });
+  assert.throws(() => verify(flag({ stepId: "other" }), source, workflow));
+  assert.throws(() => verify({ ...sample, steps: sample.steps.slice(1) }, source, workflow));
+  assert.throws(() => verify({ ...sample, steps: [...sample.steps, { stepId: "other", impact: "none", note: "x" }] }, source, workflow));
+  assert.throws(() => verify({ ...sample, verdict: "no_impact" }, source, workflow));
+  assert.throws(() => verify(flag({ evidence: "Invented passage" }), source, workflow));
+  assert.throws(() => verify(flag({ stepQuote: "Invented step text" }), source, workflow));
+  assert.throws(() => verify(flag({ settlementDays: { current: 2, proposed: 9 } }), source, workflow));
+});
+test("the quoted evidence comes from the full release text", () => {
+  assert.ok(source.text.split("\n\n").length >= 5);
+  assert.ok(source.text.includes(mockAssessment(source, workflow).flagged.evidence));
 });
