@@ -4,11 +4,14 @@ import workflow from "../lib/workflow.json";
 import { mockAssessment } from "../lib/mock-assessments";
 
 export default async function Home({ searchParams }) {
-  const { mode, sample } = await searchParams;
+  const { mode } = await searchParams;
   const mock = mode === "mock" || (mode !== "live" && !process.env.OPENAI_API_KEY);
   return <main>
-    <div className="intro"><small>Fictional advisory desk · February 2023</small><h1>{workflow.name}</h1><p>{workflow.scenario}</p><a className="link" href="/demo">View demo ↗</a></div>
-    <div className="mode"><strong>{mock ? "Mock assessment" : "Live assessment"}</strong><a href={mock ? "/?mode=live" : "/?mode=mock"}>Switch to {mock ? "live" : "mock"}</a></div>
-    <Workspace key={String(mock) + String(sample)} source={source} workflow={workflow} fixture={mock ? mockAssessment(source, workflow) : null} showSample={sample === "1" && mock}/>
+    <div className="intro">
+      <h1>{workflow.name}</h1>
+      <p>{workflow.scenario}</p>
+      <small>Fictional advisory desk</small>
+    </div>
+    <Workspace source={source} workflow={workflow} fixture={mock ? mockAssessment(source, workflow) : null}/>
   </main>;
 }

@@ -23,7 +23,8 @@ test("cash and sale paths merge at approval and terminate without cycles", () =>
 test("accept any defined step with source evidence, or no match", () => {
   const sample = mockAssessment(source, workflow);
   for (const step of workflow.steps) {
-    assert.equal(verify({...sample, stepId:step.id}, source, workflow).stepId, step.id);
+    const stepQuote = step.description.split(" ").slice(0, 3).join(" ");
+    assert.equal(verify({...sample, stepId:step.id, stepQuote}, source, workflow).stepId, step.id);
   }
   assert.equal(verify({relevant:false, rationale:"No concrete connection.", evidence:sample.evidence}, source, workflow).relevant, false);
 });
@@ -31,4 +32,5 @@ test("reject invented step IDs and unsupported quotes", () => {
   const sample = mockAssessment(source, workflow);
   assert.throws(() => verify({...sample, stepId:"other"}, source, workflow));
   assert.throws(() => verify({...sample, evidence:"Invented passage"}, source, workflow));
+  assert.throws(() => verify({...sample, stepQuote:"Invented step text"}, source, workflow));
 });
