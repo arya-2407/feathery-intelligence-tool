@@ -50,7 +50,7 @@ const ICONS = {
 const Icon = ({ id }) => <span className="icon" aria-hidden="true"><svg viewBox="0 0 24 24">{ICONS[id] || <circle cx="12" cy="12" r="6"/>}</svg></span>;
 
 function Step({ step, state, quote, description, linked, onLink, nodeRef, open, onToggle }) {
-  const badge = { scanning: "Checking…", checked: "No impact", flagged: "Needs review", updated: "Updated" }[state];
+  const badge = { scanning: "Robin is checking…", checked: "Robin: no impact", flagged: "Flagged by Robin", updated: "Updated" }[state];
   const expanded = open || state === "flagged" || state === "updated";
   return <li ref={nodeRef} className={"step " + (state || "") + (expanded ? " expanded" : "")}>
     <button className="step-head" aria-expanded={expanded} onClick={onToggle}>
@@ -135,10 +135,34 @@ export default function Workspace({ workflow, source, fixture }) {
     description={step === flagged && applied ? result.revision : step.description}/>;
   const scanning = phase === "scanning";
   const current = scanning ? workflow.steps.find(step => step.id === order[active]) : null;
+  const stage = phase === "idle" ? 0 : scanning ? 1 : flagged && !applied ? 2 : 3;
+  const caption = phase === "idle"
+    ? "The SEC just finalized T+1 settlement. Does it affect this withdrawal workflow?"
+    : scanning
+      ? `Robin is reading each step against the release… (${order.indexOf(current.id) + 1} of ${order.length}: ${current.label})`
+      : !flagged
+        ? "Robin found no step affected by this release."
+        : !applied
+          ? `1 of ${order.length} steps relies on an outdated assumption. Hover a highlight to see the source.`
+          : "Done. The step now uses T+1, and the change cites the SEC release.";
+  const stages = ["New SEC rule", "Robin checks your workflow", "Update the step"];
 
-  return <div className="desk">
+  return <>
+  <section className="guide">
+    <p className="pitch">Robin reads every new SEC release and flags the workflow steps it affects, with the exact sentence as evidence.</p>
+    <div className="guide-row">
+      <ol className="stepper">{stages.map((label, i) => <li key={label} className={i < stage ? "done" : i === stage ? "active" : ""} aria-current={i === stage ? "step" : undefined}>
+        <span className="num">{i < stage ? "✓" : i + 1}</span>{label}
+      </li>)}</ol>
+      <p className="caption" role="status" aria-live="polite">{caption}</p>
+    </div>
+  </section>
+  <div className="desk">
     <section className="canvas" aria-label={workflow.name}>
-      <div className="canvas-head"><small>Workflow</small><span>{workflow.steps.length} steps · 2 paths</span></div>
+      <div className="canvas-head">
+        <div><small>Workflow · {workflow.steps.length} steps</small><h2>{workflow.name}</h2></div>
+        <p>{workflow.scenario}</p>
+      </div>
       <ol className="flow">
         {before.map(renderStep)}
         <li className="branch">
@@ -157,8 +181,7 @@ export default function Workspace({ workflow, source, fixture }) {
         <h2>{source.title}</h2>
         <p className="pub-dates">Published {formatDate(source.date)} · Compliance from <b>{formatDate(source.complianceDate)}</b></p>
         <blockquote>“…<Marked text={source.text} phrase={flagged ? result.evidence : null} linked={linked} onLink={setLinked}/>…”</blockquote>
-        {phase !== "done" && <button className="primary" disabled={scanning} onClick={check}>{scanning ? "Checking workflow…" : "Check against workflow"}</button>}
-        <p className="status" role="status">{current ? `Step ${order.indexOf(current.id) + 1} of ${order.length} · ${current.label}` : ""}</p>
+        {phase !== "done" && <button className="primary" disabled={scanning} onClick={check}>{scanning ? "Robin is checking…" : "Check this workflow with Robin"}</button>}
         {error && <p role="alert">{error}</p>}
       </article>
 
@@ -181,5 +204,6 @@ export default function Workspace({ workflow, source, fixture }) {
         </>}
       </section>}
     </aside>
-  </div>;
+  </div>
+  </>;
 }
