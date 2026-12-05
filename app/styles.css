@@ -119,7 +119,8 @@ button:disabled { cursor: progress; opacity: .75; }
 .badge { flex-shrink: 0; white-space: nowrap; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 4px; }
 .step.scanning { border-color: var(--navy); box-shadow: 0 0 0 4px #070a2414, var(--shadow); }
 .step.scanning .badge { background: var(--banner); color: var(--navy); }
-.step.checked { opacity: .72; }
+.step.checked, .step.read { opacity: .72; }
+.step.read .badge { background: #f1f2f5; color: var(--slate); }
 .step.checked .badge { background: #f1f2f5; color: var(--slate); }
 .step.flagged { border-color: var(--coral); box-shadow: 0 0 0 4px #e2626e24, var(--shadow); }
 .step.flagged .badge { background: var(--coral); color: white; }

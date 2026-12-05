@@ -53,7 +53,7 @@ const ICONS = {
 const Icon = ({ id }) => <span className="icon" aria-hidden="true"><svg viewBox="0 0 24 24">{ICONS[id] || <circle cx="12" cy="12" r="6"/>}</svg></span>;
 
 function Step({ step, state, quote, description, note, linked, onLink, nodeRef, open, onToggle }) {
-  const badge = { scanning: "Radar is checking…", checked: "Radar: no impact", review: "Radar: worth a look", flagged: "Flagged by Radar", updated: "Updated" }[state];
+  const badge = { scanning: "Reading…", read: "Read", checked: "Radar: no impact", review: "Radar: worth a look", flagged: "Flagged by Radar", updated: "Updated" }[state];
   const expanded = open || state === "flagged" || state === "updated";
   return <li ref={nodeRef} className={"step " + (state || "") + (expanded ? " expanded" : "")}>
     <button className="step-head" aria-expanded={expanded} onClick={onToggle}>
@@ -96,6 +96,7 @@ export default function Workspace({ workflow, source, fixture }) {
   const [linked, setLinked] = useState(false);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(null);
+  const [elapsed, setElapsed] = useState(0);
   const nodes = useRef({});
   const finding = result?.flagged ?? null;
   const flagged = finding ? workflow.steps.find(step => step.id === finding.stepId) : null;
@@ -119,21 +120,28 @@ export default function Workspace({ workflow, source, fixture }) {
     });
     let settled = false;
     request.finally(() => { settled = true; }).catch(() => {});
+    const started = Date.now();
+    setElapsed(0);
+    const timer = setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
+    // One pass over the steps, paced like a real read. A live answer takes ~15-30s, so each step
+    // gets ~2.5s; once the answer is in, the remaining steps finish quickly. No looping.
+    const stepMs = fast ? 60 : fixture ? 420 : 2500;
     try {
-      for (let i = 0; i < order.length || !settled; i++) {
-        setActive(i % order.length);
-        await wait(fast ? 60 : 420);
+      for (let i = 0; i < order.length; i++) {
+        setActive(i);
+        await wait(settled ? Math.min(stepMs, 180) : stepMs);
       }
+      setActive(order.length);
       setResult(await request);
       setPhase("done");
     } catch (err) { setError(err.message); setPhase("idle"); }
-    finally { setActive(-1); }
+    finally { setActive(-1); clearInterval(timer); }
   }
 
   function stateOf(step) {
     if (phase === "scanning") {
       const index = order.indexOf(step.id);
-      return index === active ? "scanning" : index < active ? "checked" : "";
+      return index === active ? "scanning" : index < active ? "read" : "";
     }
     if (phase !== "done") return "";
     if (step === flagged) return applied ? "updated" : "flagged";
@@ -147,12 +155,14 @@ export default function Workspace({ workflow, source, fixture }) {
     quote={step === flagged && !applied ? finding.stepQuote : null}
     description={step === flagged && applied ? finding.revision : step.description}/>;
   const scanning = phase === "scanning";
-  const current = scanning ? workflow.steps.find(step => step.id === order[active]) : null;
+  const current = scanning && active < order.length ? workflow.steps.find(step => step.id === order[active]) : null;
   const stage = phase === "idle" ? 0 : scanning ? 1 : flagged && !applied ? 2 : 3;
   const caption = phase === "idle"
     ? "The SEC just finalized T+1 settlement. Does it affect this withdrawal workflow?"
     : scanning
-      ? `Radar is reading each step against the release… (${order.indexOf(current.id) + 1} of ${order.length}: ${current.label})`
+      ? current
+        ? `Radar is reading step ${active + 1} of ${order.length}: ${current.label}…`
+        : `Radar has read all ${order.length} steps and is weighing them against the release… ${elapsed}s`
       : !flagged
         ? "Radar found no step affected by this release."
         : !applied
