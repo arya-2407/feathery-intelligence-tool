@@ -3,3 +3,6 @@ node_modules/
 .env*
 !.env.example
 .DS_Store
+
+# demo recording lives on YouTube
+*.mp4
