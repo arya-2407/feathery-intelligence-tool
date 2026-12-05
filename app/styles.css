@@ -218,7 +218,9 @@ blockquote { margin: 0; padding: 11px 14px; font-size: 14px; background: var(--b
   .lane.skip { order: -1; grid-template-columns: auto 1fr; align-items: center; }
   .skip-note { text-align: left; }
   .step-body { padding-left: 14px; }
-  .brand { font-size: 16px; line-height: 1.3; }
+  .brand { font-size: 16px; line-height: 1.25; }
+  .brand-sub { display: block; font-size: 12px; }
+  .brand-sub .colon { display: none; }
   .pub-head { flex-wrap: wrap; }
 }
 @media (max-width: 600px) {

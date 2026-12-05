@@ -5,11 +5,11 @@ import "./styles.css";
 // Free stand-in for Feathery's licensed Axiforma.
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-sans" });
 
-export const metadata = { title: "Regulatory Radar: Intelligence Layer for Robin", description: "SEC developments for US wealth management workflows." };
+export const metadata = { title: "Radar: The Regulatory Intelligence Layer for Robin", description: "SEC developments for US wealth management workflows." };
 export default function Layout({ children }) {
   return <html lang="en" className={sans.variable}><body>
     <header><nav>
-      <a className="brand" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.6" className="dot"/></svg><span>Regulatory Radar<span className="brand-sub">: Intelligence Layer for Robin</span></span></a>
+      <a className="brand" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.6" className="dot"/></svg><span>Radar<span className="brand-sub"><span className="colon">: </span>The Regulatory Intelligence Layer for Robin</span></span></a>
       <span className="nav-right">
         <About>
             <p><b>An independent concept for Feathery</b>, built by Arya. Not affiliated with Feathery.</p>
