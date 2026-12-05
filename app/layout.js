@@ -19,7 +19,7 @@ export default function Layout({ children }) {
               <li>Every highlighted quote is checked word for word against its source before it is shown.</li>
             </ul>
         </About>
-        <a className="link" href="/demo">View demo ↗</a>
+        <a className="link" href="https://www.youtube.com/watch?v=qJxc6jNuFiY" target="_blank" rel="noreferrer">View demo ↗</a>
       </span>
     </nav></header>
     {children}
